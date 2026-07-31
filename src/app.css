@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Paleta w duchu pi.dev — grafit z nutą błękitu zamiast czystej czerni. */
+  --color-canvas: #13151b;
+  --color-panel: #181b22;
+  --color-panel-soft: #1d2028;
+  --color-edge: #262a33;
+  --color-edge-soft: #21242c;
+  /* Akcent — stonowany, desaturowany błękit.
+     accent-strong = ciemniejszy wariant do wypełnień z białym tekstem (~5.3:1). */
+  --color-accent: #7886ad;
+  --color-accent-strong: #5d6b8c;
+  /* Jeden uniformowy font w całej aplikacji — Bricolage Grotesque. */
+  --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background-color: #13151b;
+}
+
+body {
+  min-height: 100vh;
+  background-color: #13151b;
+  color: #e7e9ee;
+  font-family:
+    'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Spójne nagłówki — ten sam font, ewentualnie inna waga/tracking. */
+.font-heading {
+  font-family: var(--font-sans);
+}
+
+/* Delikatny focus ring w kolorze akcentu wszędzie tam, gdzie da się tabować.
+   input.no-focus-ring (np. pole odpowiedzi w treningu) dostaje własny stan fokusa
+   i nie chce globalnej obwódki. Reguła jest nielayerowana, więc wygrywa z
+   `outline-none` z Tailwinda (layered) — dlatego wykluczamy przez :not(). */
+:where(button, input:not(.no-focus-ring), [role='slider']):focus-visible {
+  outline: 2px solid rgba(120, 134, 173, 0.55);
+  outline-offset: 2px;
+}
+
+/* Pole odpowiedzi w treningu: ZERO obwódki — także tej przeglądarkowej (UA), bo
+   wykluczenie z reguły wyżej zostawiało domyślny outline Chrome. Nielayerowane
+   reguły autora zawsze wygrywają ze stylesheetem przeglądarki. (:focus-visible
+   jest podzbiorem :focus, więc jedna reguła wystarcza.) */
+.no-focus-ring:focus {
+  outline: none;
+}
+
+/* Subtelny zaznaczony tekst w akcencie. */
+::selection {
+  background: rgba(120, 134, 173, 0.3);
+}
+
+/* Shake przy złej odpowiedzi. */
+@keyframes shake-x {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.animate-shake {
+  animation: shake-x 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
