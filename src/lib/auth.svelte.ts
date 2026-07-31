@@ -19,11 +19,13 @@ export const auth: { user: User | null; initialized: boolean } = $state({
  * wołanie nie tworzy duplikatów. Throttling 30 s, żeby nie lać API przy
  * każdym odświeżeniu strony zalogowanego użytkownika.
  */
-async function syncLocalToCloud(): Promise<void> {
+async function syncLocalToCloud(userId: string): Promise<void> {
   const sb = getSupabase()
   if (!sb) return
   const now = Date.now()
-  const last = Number(localStorage.getItem(LAST_SYNC_KEY) ?? 0)
+  // Klucz per użytkownik — dwa konta na jednym urządzeniu nie blokują się nawzajem.
+  const key = `${LAST_SYNC_KEY}:${userId}`
+  const last = Number(localStorage.getItem(key) ?? 0)
   if (now - last < 30_000) return
   try {
     const local = await sessionsRepo.list(100)
@@ -36,7 +38,7 @@ async function syncLocalToCloud(): Promise<void> {
     }
     // Timestamp dopiero po udanym przejściu całej pętli — porażka w środku
     // (np. sieć) zostawi brak timestampu i sync spróbuje się przy następnym logowaniu.
-    localStorage.setItem(LAST_SYNC_KEY, String(now))
+    localStorage.setItem(key, String(now))
   } catch {
     // celowo bez logów — sync spróbuje ponownie przy następnym SIGNED_IN
   }
@@ -57,7 +59,7 @@ export function initAuth(): void {
     auth.user = session?.user ?? null
     // SIGNED_IN odpala się przy nowym logowaniu (OTP, Google redirect) —
     // wtedy synchronizujemy lokalną historię do chmury.
-    if (event === 'SIGNED_IN' && session) void syncLocalToCloud()
+    if (event === 'SIGNED_IN' && session) void syncLocalToCloud(session.user.id)
   })
 }
 
