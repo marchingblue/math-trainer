@@ -7,7 +7,9 @@
   import { Session, computeStats, type SessionStats } from './lib/session.svelte'
   import { makeSpace, type ProblemSpaceConfig, type ProblemSpace } from './lib/domain'
   import { AdaptiveScheduler, spaceIdFor } from './lib/scheduler'
-  import { ensureStorage, sessionsRepo } from './lib/storage'
+  import { ensureStorage, sessionsRepo, type SessionRecord } from './lib/storage'
+  import { pushSessionToCloud } from './lib/supabase'
+  import { auth, initAuth } from './lib/auth.svelte'
 
   type View = 'home' | 'training' | 'summary' | 'print'
 
@@ -15,6 +17,8 @@
 
   // otwórz bazę przy starcie — jeśli migracja się nie uda, odtwórz od zera
   void ensureStorage()
+  // przywróć sesję logowania (jeśli Supabase jest skonfigurowane)
+  void initAuth()
   let session = $state<Session | null>(null)
   let stats = $state<SessionStats | null>(null)
   let space = $state<ProblemSpace | null>(null)
@@ -36,7 +40,7 @@
     if (session) stats = computeStats(session.results)
     if (session && lastConfig && stats) {
       // głęboka kopia wyników — czyste obiekty dla IndexedDB
-      void sessionsRepo.add({
+      const record: SessionRecord = {
         date: Date.now(),
         setName: lastConfig.name,
         config: lastConfig,
@@ -55,6 +59,10 @@
           timeMs: r.timeMs,
           guesses: [...r.guesses],
         })),
+      }
+      // lokalnie zawsze; do chmury, jeśli zalogowany (clientId = brak duplikatów)
+      void sessionsRepo.add(record).then((saved) => {
+        if (auth.user) void pushSessionToCloud(saved)
       })
     }
     view = 'summary'

@@ -110,6 +110,46 @@ describe('sessionsRepo — historia per sesja', () => {
   })
 })
 
+describe('sessionsRepo — clientId (idempotentny sync z chmurą)', () => {
+  const base = () => ({
+    date: 1700000000000,
+    setName: 'Testowa sesja',
+    config: createReactiveConfig(),
+    length: 1,
+    total: 1,
+    correct: 1,
+    firstTry: 1,
+    avgTimeMs: 1,
+    bestTimeMs: 1,
+    totalTimeMs: 1,
+    results: [],
+  })
+
+  it('add() nadaje stabilny clientId i zwraca rekord z nim', async () => {
+    const added = await sessionsRepo.add(base())
+    expect(added.clientId).toBeTruthy()
+    const [stored] = await sessionsRepo.list()
+    expect(stored.clientId).toBe(added.clientId)
+  })
+
+  it('ensureClientId() backfilluje starsze rekordy bez clientId i jest idempotentne', async () => {
+    const added = await sessionsRepo.add(base())
+    // symulacja rekordu sprzed wersji z sync — brak clientId
+    const [legacy] = await sessionsRepo.list()
+    legacy.clientId = undefined
+
+    const fixed = await sessionsRepo.ensureClientId(legacy)
+    expect(fixed.clientId).toBeTruthy()
+    expect(fixed.clientId).not.toBe(added.clientId)
+    // zapisany z powrotem do IndexedDB
+    const [stored] = await sessionsRepo.list()
+    expect(stored.clientId).toBe(fixed.clientId)
+    // drugie wołanie nie zmienia clientId
+    const again = await sessionsRepo.ensureClientId(stored)
+    expect(again.clientId).toBe(stored.clientId)
+  })
+})
+
 describe('migracja Dexie v2 → v4 (stały klucz kompozytowy faktów)', () => {
   it('baza utworzona pod v2 (klucz kompozytowy) otwiera się w bieżącej wersji bez błędu', async () => {
     const name = 'rachunki-mig-test'

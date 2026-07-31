@@ -4,7 +4,9 @@
   import CreatorForm from './CreatorForm.svelte'
   import Progress from './Progress.svelte'
   import Worksheets from './Worksheets.svelte'
-  import { BarChart3, FileText, Layers, Pencil, Play, Printer, Trash2 } from 'lucide-svelte'
+  import { BarChart3, FileText, Layers, LogIn, LogOut, Pencil, Play, Printer, Trash2 } from 'lucide-svelte'
+  import { auth, logout } from '../auth.svelte'
+  import AuthModal from './AuthModal.svelte'
 
   let { onStart, onPrint }: {
     onStart: (config: ProblemSpaceConfig, length: number) => void
@@ -27,6 +29,9 @@
   let startLength = $state(10)
   let lenCustom = $state(false)
   let lenCustomValue = $state(50)
+  let authOpen = $state(false)
+
+  const userInitial = $derived(((auth.user?.email ?? '?')[0] ?? '?').toUpperCase())
 
   const tabIndex = $derived(TABS.findIndex((t) => t.id === tab))
 
@@ -104,28 +109,62 @@
   <header class="mx-auto max-w-4xl">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="font-heading text-2xl font-semibold tracking-tight text-zinc-100">Rachunki</h1>
-      <!-- ślizgający się wskaźnik dopasowany do szerokości tekstu -->
-      <nav bind:this={navRef} class="inline-block rounded-full border border-edge bg-panel p-1">
-        <div class="relative flex">
-          <div
-            class="pointer-events-none absolute inset-y-0 rounded-full bg-accent-strong shadow-[0_0_16px_rgba(93,107,140,0.35)] transition-[left,width] duration-300 ease-out"
-            style="left: {pill.left}px; width: {pill.width}px"
-          ></div>
-          {#each TABS as t, i (t.id)}
-            <button
-              bind:this={tabRefs[i]}
-              type="button"
-              onclick={() => (tab = t.id)}
-              aria-current={tab === t.id ? 'page' : undefined}
-              class="relative z-10 flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200
-                {tab === t.id ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}"
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- ślizgający się wskaźnik dopasowany do szerokości tekstu -->
+        <nav bind:this={navRef} class="inline-block rounded-full border border-edge bg-panel p-1">
+          <div class="relative flex">
+            <div
+              class="pointer-events-none absolute inset-y-0 rounded-full bg-accent-strong shadow-[0_0_16px_rgba(93,107,140,0.35)] transition-[left,width] duration-300 ease-out"
+              style="left: {pill.left}px; width: {pill.width}px"
+            ></div>
+            {#each TABS as t, i (t.id)}
+              <button
+                bind:this={tabRefs[i]}
+                type="button"
+                onclick={() => (tab = t.id)}
+                aria-current={tab === t.id ? 'page' : undefined}
+                class="relative z-10 flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200
+                  {tab === t.id ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}"
+              >
+                <t.icon class="h-3.5 w-3.5" />
+                <span>{t.label}</span>
+              </button>
+            {/each}
+          </div>
+        </nav>
+        {#if !auth.initialized}
+          <!-- sesja jeszcze nie przywrócona — puste pole, żeby nie mignął przycisk „Zaloguj" -->
+          <span class="h-9 w-24" aria-hidden="true"></span>
+        {:else if auth.user}
+          <div class="flex items-center gap-2 rounded-full border border-edge bg-panel py-1 pl-1 pr-1.5">
+            <span
+              class="flex h-7 w-7 items-center justify-center rounded-full bg-accent-strong text-xs font-semibold text-white"
+              title={auth.user.email ?? undefined}
             >
-              <t.icon class="h-3.5 w-3.5" />
-              <span>{t.label}</span>
+              {userInitial}
+            </span>
+            <span class="max-w-28 truncate text-sm text-zinc-300">{auth.user.email}</span>
+            <button
+              type="button"
+              aria-label="Wyloguj"
+              title="Wyloguj się"
+              onclick={logout}
+              class="flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-panel-soft hover:text-zinc-200"
+            >
+              <LogOut class="h-3.5 w-3.5" />
             </button>
-          {/each}
-        </div>
-      </nav>
+          </div>
+        {:else}
+          <button
+            type="button"
+            onclick={() => (authOpen = true)}
+            class="flex items-center gap-1.5 rounded-full border border-edge bg-panel px-3 py-1.5 text-sm text-zinc-300 transition-colors hover:bg-panel-soft hover:text-zinc-100"
+          >
+            <LogIn class="h-3.5 w-3.5" />
+            Zaloguj
+          </button>
+        {/if}
+      </div>
     </div>
   </header>
 
@@ -255,4 +294,6 @@
       <Worksheets saved={saved} {onPrint} />
     {/if}
   </main>
+
+  <AuthModal open={authOpen} onClose={() => (authOpen = false)} />
 </div>

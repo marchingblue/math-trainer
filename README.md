@@ -52,12 +52,47 @@ więc statystyki faktów się nie zrywają.
 | Build | Vite 8 |
 | Style | Tailwind CSS 4 (`@theme` tokeny) |
 | Baza danych | Dexie 4 (IndexedDB) — lokalna, bez backendu |
+| Konto i statystyki w chmurze | Supabase (Auth + Postgres, RLS) |
 | Matematyka | KaTeX (render LaTeX) |
 | Ikony | lucide-svelte |
 | Font | Bricolage Grotesque (fontsource) |
 | Testy | Vitest 4 + fake-indexeddb (31 testów) |
 
 Szczegóły architektury: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Logowanie i statystyki w chmurze (Supabase)
+
+Aplikacja działa w pełni offline, ale po zalogowaniu wyniki synchronizują się
+z Supabase (Auth + tabela `sessions` w Postgres) i są dostępne na każdym
+urządzeniu.
+
+- **Logowanie:** e-mail z kodem (OTP) albo Google OAuth (redirect).
+- **Sync:** każda sesja ma stabilny `clientId` (unikalny w bazie) — synchronizacja
+  jest idempotentna, wielokrotne logowanie nie tworzy duplikatów. Lokalna
+  historia wypycha się do chmury automatycznie przy logowaniu (throttling 30 s).
+- **Bezpieczeństwo:** dostęp do sesji ograniczony polityką RLS
+  (`auth.uid() = user_id`) — każdy widzi tylko swoje wyniki.
+
+### Konfiguracja od zera
+
+```bash
+# 1. utwórz projekt w https://supabase.com, potem:
+cp .env.example .env   # uzupełnij URL projektu i klucz publishable (sb_publishable_...)
+
+# 2. tabela + RLS (SQL Editor w dashboardzie lub psql):
+#    skrypt: docs/supabase-schema.sql
+
+# 3. Authentication → URL Configuration:
+#    Site URL: https://marchingblue.github.io/math-trainer/
+#    Redirect URLs: https://marchingblue.github.io/math-trainer/**, http://localhost:5173/**
+
+# 4. Google OAuth (opcjonalnie): Authentication → Providers → Google,
+#    z client ID/secret z Google Cloud Console. Bez tego przycisk Google zwróci błąd.
+```
+
+> **Uwaga:** `.env` jest w `.gitignore` — `npm run build` **wymaga** lokalnego
+> `.env` (wartości są wbudowywane do bundla w czasie budowy). Bez `.env`
+> aplikacja działa w trybie offline (bez logowania).
 
 ## Rozwój
 

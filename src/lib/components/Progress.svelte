@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ChevronDown } from 'lucide-svelte'
   import { sessionsRepo, type SessionRecord } from '../storage'
+  import { fetchCloudSessions } from '../supabase'
+  import { auth } from '../auth.svelte'
   import { OP_SYMBOL } from '../domain'
   import SessionChart from './SessionChart.svelte'
   import ProblemDisplay from './ProblemDisplay.svelte'
@@ -10,9 +12,19 @@
 
   $effect(() => {
     let cancelled = false
-    sessionsRepo.list(30).then((r) => {
-      if (!cancelled) records = r
-    })
+    if (auth.user) {
+      // zalogowany: chmura + lokalne jeszcze niezsynchronizowane (clientId = bez duplikatów)
+      void Promise.all([fetchCloudSessions(30), sessionsRepo.list(30)]).then(([cloud, local]) => {
+        if (cancelled) return
+        const cloudIds = new Set(cloud.map((r) => r.clientId).filter(Boolean) as string[])
+        const unsynced = local.filter((r) => !r.clientId || !cloudIds.has(r.clientId))
+        records = [...cloud, ...unsynced].sort((a, b) => b.date - a.date).slice(0, 30)
+      })
+    } else {
+      void sessionsRepo.list(30).then((r) => {
+        if (!cancelled) records = r
+      })
+    }
     return () => {
       cancelled = true
     }
@@ -53,12 +65,14 @@
     const key = (id ?? index) ?? null
     expandedId = expandedId === key ? null : key
   }
-</script>
-
-{#if records.length === 0}
+</script>  {#if records.length === 0}
   <div class="rounded-2xl border border-dashed border-edge p-10 text-center">
     <p class="text-zinc-300">Brak sesji — zrób pierwszy trening, a wyniki pojawią się tutaj.</p>
-    <p class="mt-1 text-sm text-zinc-500">Sesje zapisują się lokalnie w przeglądarce (IndexedDB).</p>
+    <p class="mt-1 text-sm text-zinc-500">
+      {auth.user
+        ? 'Sesje zapisują się w chmurze na Twoim koncie — dostępne na każdym urządzeniu.'
+        : 'Sesje zapisują się lokalnie w przeglądarce (IndexedDB).'}
+    </p>
   </div>
 {:else}
   <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -92,7 +106,7 @@
         </tr>
       </thead>
       <tbody class="divide-y divide-edge-soft">
-        {#each records as r, i (r.id ?? i)}
+        {#each records as r, i (r.clientId ?? r.id ?? i)}
           {@const isOpen = expandedId === (r.id ?? i)}
           {@const detail = r.results ?? []}
           <tr

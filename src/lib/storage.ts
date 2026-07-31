@@ -18,6 +18,8 @@ export interface SessionProblemRecord {
 
 export interface SessionRecord {
   id?: number
+  /** Stabilne ID generowane lokalnie — klucz idempotentnej synchronizacji z chmurą. */
+  clientId?: string
   date: number
   setName: string
   config: ProblemSpaceConfig
@@ -159,11 +161,22 @@ export const setsRepo = {
 }
 
 export const sessionsRepo = {
-  async add(record: SessionRecord): Promise<void> {
+  async add(record: SessionRecord): Promise<SessionRecord> {
+    if (!record.clientId) record.clientId = newId()
     await db.sessions.add(toPlain(record))
+    return record
   },
   async list(limit = 30): Promise<SessionRecord[]> {
     return db.sessions.orderBy('date').reverse().limit(limit).toArray()
+  },
+  /** Nadaje i zapisuje clientId rekordowi bez niego (starsze sesje) — zwraca rekord z clientId. */
+  async ensureClientId(record: SessionRecord): Promise<SessionRecord> {
+    if (record.clientId) return record
+    record.clientId = newId()
+    if (record.id !== undefined) {
+      await db.sessions.update(record.id, { clientId: record.clientId })
+    }
+    return record
   },
 }
 
