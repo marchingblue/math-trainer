@@ -90,11 +90,19 @@ npm run build
 gh repo create math-trainer --public --source=. --push
 
 # 3. wrzuć zbudowaną aplikację na branch gh-pages
+#    (jeśli `git rm -rf .` wywali się na cache node_modules/.vite,
+#    użyj wariantu z worktree poniżej)
 git checkout --orphan gh-pages
 git rm -rf .
 cp -r dist/. .
 git add -A && git commit -m "deploy"
 git push origin gh-pages
+
+# 3b. wariant z worktree (nie rusza working tree, omija uszkodzony cache):
+#   git worktree add -b gh-pages /tmp/gh-pages-deploy
+#   cd /tmp/gh-pages-deploy && rm -rf * && cp -r /path/to/dist/. .
+#   git add -A && git commit -m "deploy" && git push origin gh-pages
+#   cd /path/to/repo && git worktree remove /tmp/gh-pages-deploy
 
 # 4. wróć na main (gh-pages ma tylko pliki dist)
 git checkout main
