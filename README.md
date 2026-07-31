@@ -108,7 +108,7 @@ git push origin gh-pages
 git checkout main
 
 # 5. włącz Pages wskazując na gh-pages
-gh api repos/{owner}/math-trainer/pages -X POST \
+gh api repos/marchingblue/math-trainer/pages -X POST \
   -f "source[branch]=gh-pages" -f "source[path]=/"
 ```
 
