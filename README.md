@@ -112,8 +112,11 @@ gh api repos/marchingblue/math-trainer/pages -X POST \
   -f "source[branch]=gh-pages" -f "source[path]=/"
 ```
 
-Aplikacja dostępna pod `https://<owner>.github.io/math-trainer/`
+Aplikacja dostępna pod `https://marchingblue.github.io/math-trainer/`
 (zawsze z końcowym `/` — względne ścieżki assetów tego wymagają).
+
+> Jeśli POST zwróci `409`, Pages jest już włączone — pomiń ten krok
+> (albo użyj `-X PUT` do aktualizacji konfiguracji).
 
 > **Uwaga:** `dist/` i `node_modules/` są w `.gitignore` — na gh-pages wrzucamy
 > skopiowaną zawartość `dist/`, nie pliki źródłowe.
