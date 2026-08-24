@@ -19,7 +19,15 @@ export function getSupabase(): SupabaseClient | null {
 export async function sendOtp(email: string): Promise<{ error: Error | null }> {
   const sb = getSupabase()
   if (!sb) return { error: new Error('Supabase nie jest skonfigurowane.') }
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: true,
+      // Link z maila ma wracać dokładnie tutaj (do tej samej ścieżki), a nie do
+      // Site URL z dashboardu. Adres musi być na liście „Redirect URLs” w Supabase.
+      emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+    },
+  })
   return { error }
 }
 
@@ -43,6 +51,46 @@ export async function signOut(): Promise<void> {
   const sb = getSupabase()
   if (!sb) return
   await sb.auth.signOut()
+}
+
+/**
+ * Obsługa powrotu z linku z e-maila (magic link): Supabase dokleja w hashu
+ * `#access_token=…&refresh_token=…` (albo `error=…`). supabase-js ma na to
+ * `detectSessionInUrl`, ale bywa zawodny przy hashu z tokenami implicit-flow —
+ * tu jawnie bierzemy tokeny, ustawiamy sesję i czyścimy adres, żeby JWT nie
+ * został w pasku przeglądarki ani w historii.
+ */
+export async function handleAuthRedirect(): Promise<void> {
+  const sb = getSupabase()
+  if (!sb || typeof window === 'undefined') return
+  const { hash, search } = window.location
+  const hashParams = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : '')
+  const accessToken = hashParams.get('access_token')
+  const refreshToken = hashParams.get('refresh_token')
+  if (accessToken && refreshToken) {
+    await sb.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
+    // usuń tokeny z adresu (replaceState — bez przeładowania strony)
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search
+    )
+    return
+  }
+  // Błąd autoryzacji w query (?error=…&error_description=…) — posprzątaj, żeby
+  // nie wisiał w URL-u po przekierowaniu z OAuth.
+  const queryParams = new URLSearchParams(search)
+  if (queryParams.has('error')) {
+    queryParams.delete('error')
+    queryParams.delete('error_description')
+    queryParams.delete('error_code')
+    const qs = queryParams.toString()
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + (qs ? `?${qs}` : '') + hash
+    )
+  }
 }
 
 async function currentUserId(): Promise<string | null> {

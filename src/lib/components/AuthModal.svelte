@@ -172,6 +172,10 @@
               class="mt-1 w-full rounded-xl border border-edge bg-panel-soft px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-zinc-100 outline-none transition-colors focus:border-accent/70"
             />
           </label>
+          <p class="text-xs leading-snug text-zinc-500">
+            Nie masz kodu? W mailu jest też link do logowania — kliknij go, a wrócisz do aplikacji
+            i zalogujesz się automatycznie.
+          </p>
           {#if error}
             <p class="text-xs text-red-400" role="alert">{error}</p>
           {/if}

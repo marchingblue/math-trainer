@@ -1,5 +1,5 @@
 import type { User } from '@supabase/supabase-js'
-import { getSupabase, pushSessionToCloud, signOut } from './supabase'
+import { getSupabase, handleAuthRedirect, pushSessionToCloud, signOut } from './supabase'
 import { sessionsRepo } from './storage'
 
 const LAST_SYNC_KEY = 'rachunki:last_sync'
@@ -51,10 +51,15 @@ export function initAuth(): void {
     auth.initialized = true
     return
   }
-  void sb.auth.getSession().then(({ data }) => {
-    auth.user = data.session?.user ?? null
-    auth.initialized = true
-  })
+  // Najpierw obsłuż ewentualny powrót z linku z e-maila (magic link) — dopiero
+  // potem odczytaj sesję; setSession i tak odpali SIGNED_IN w listenerze niżej.
+  void handleAuthRedirect()
+    .catch(() => {})
+    .then(() => sb.auth.getSession())
+    .then(({ data }) => {
+      auth.user = data.session?.user ?? null
+      auth.initialized = true
+    })
   sb.auth.onAuthStateChange((event, session) => {
     auth.user = session?.user ?? null
     // SIGNED_IN odpala się przy nowym logowaniu (OTP, Google redirect) —
