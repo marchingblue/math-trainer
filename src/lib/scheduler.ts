@@ -121,6 +121,7 @@ export function spaceIdFor(config: ProblemSpaceConfig): string {
     result: config.result,
     divisionExact: config.divisionExact,
     weights: config.weights,
+    missing: config.missing ?? 'answer',
   })
   return 'cfg-' + hashString(sig)
 }

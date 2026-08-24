@@ -152,6 +152,7 @@ export const setsRepo = {
     if (config.result) record.result = { min: config.result.min, max: config.result.max }
     if (config.weights) record.weights = { ...config.weights }
     if (config.written) record.written = true
+    if (config.missing && config.missing !== 'answer') record.missing = config.missing
     if (config.maxAttempts !== undefined) record.maxAttempts = config.maxAttempts
     await db.sets.put(record)
   },

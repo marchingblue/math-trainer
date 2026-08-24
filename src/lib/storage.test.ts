@@ -33,6 +33,20 @@ describe('setsRepo — zapis i odczyt (prawdziwy $state)', () => {
     expect(saved.left.min).toBe(5)
   })
 
+  it('zapisuje i odczytuje tryb luki (missing)', async () => {
+    const config = createReactiveConfig()
+    config.name = 'Z luką'
+    config.missing = 'operands'
+    await setsRepo.save(config)
+    const saved = (await setsRepo.list()).find((s) => s.name === 'Z luką')!
+    expect(saved.missing).toBe('operands')
+    // brak pola przy trybie klasycznym
+    const plain = createReactiveConfig()
+    await setsRepo.save(plain)
+    const classicSets = (await setsRepo.list()).filter((s) => s.name !== 'Z luką')
+    expect(classicSets.every((s) => s.missing === undefined)).toBe(true)
+  })
+
   it('usuwanie po id działa', async () => {
     await setsRepo.save(createReactiveConfig())
     const list = await setsRepo.list()

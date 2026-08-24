@@ -1,6 +1,6 @@
 <script lang="ts">
   import { renderMath, TEX_OP } from '../math'
-  import type { Problem } from '../domain'
+  import { hiddenSlot, resultOf, type Problem } from '../domain'
 
   let {
     problem,
@@ -24,9 +24,36 @@
   )
 
   const op = $derived(TEX_OP[problem.op])
+  const slot = $derived(hiddenSlot(problem))
+
+  /**
+   * Luka w działaniu: podkreślony blank zamiast liczby; po odsłonięciu — sama
+   * wartość. Na wydruku (answerGuide) blank jest szerszy, żeby było gdzie pisać.
+   */
+  const gapTex = $derived(
+    showAnswer ? String(problem.answer) : '\\underline{\\hspace{1.4em}}'
+  )
+
+  const inlineTex = $derived.by(() => {
+    if (slot === 'left') {
+      return `${gapTex} ${op} ${problem.right} = ${resultOf(problem)}`
+    }
+    if (slot === 'right') {
+      return `${problem.left} ${op} ${gapTex} = ${resultOf(problem)}`
+    }
+    // klasycznie: wyniku nie pokazujemy dopóki nie nadejdzie reveal
+    return `${problem.left} ${op} ${problem.right}${showAnswer ? ` = ${problem.answer}` : ''}`
+  })
 
   /** Tryb pisemny (kolumnowo) przez array KaTeX z hline. */
   const writtenTex = $derived.by(() => {
+    // luka w działaniu nie ma sensu w zapisie kolumnowym — równanie z luką
+    if (slot !== 'answer') {
+      const g = showAnswer ? String(problem.answer) : '\\underline{\\hspace{2em}}'
+      const lhs =
+        slot === 'left' ? `${g} ${op} ${problem.right}` : `${problem.left} ${op} ${g}`
+      return `${lhs} = ${resultOf(problem)}`
+    }
     if (problem.op === 'divide') {
       // dzielenie: zapis ułamkowy
       const frac = `\\dfrac{${problem.left}}{${problem.right}}`
@@ -41,10 +68,6 @@
         : ''
     return `\\begin{array}{r} ${problem.left} \\\\ ${op} ${problem.right} \\\\ \\hline ${answerRow} \\end{array}`
   })
-
-  const inlineTex = $derived(
-    `${problem.left} ${op} ${problem.right}${showAnswer ? ` = ${problem.answer}` : ''}`
-  )
 </script>
 
 {#if mode === 'inline'}

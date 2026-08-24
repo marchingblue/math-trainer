@@ -3,6 +3,7 @@
     OP_SYMBOL,
     makeSpace,
     type CarryMode,
+    type MissingMode,
     type Operation,
     type ProblemSpaceConfig,
   } from '../domain'
@@ -44,6 +45,7 @@
       carry: 'any',
       divisionExact: true,
       bothOrders: false,
+      missing: 'answer',
     }
   }
 
@@ -66,6 +68,12 @@
     { id: 'yes', label: 'Tak' },
     { id: 'no', label: 'Nie' },
     { id: 'any', label: 'Obojętnie' },
+  ]
+
+  const MISSING_OPTIONS: { id: MissingMode; label: string; hint: string }[] = [
+    { id: 'answer', label: 'Wynik', hint: 'klasycznie: 20 + 6 = …' },
+    { id: 'operands', label: 'Luka w działaniu', hint: 'niewiadoma w środku: 20 + … = 26' },
+    { id: 'mix', label: 'Mix', hint: 'wynik i luki wymieszane' },
   ]
 
   const preview = $derived.by(() => {
@@ -246,6 +254,30 @@
         </div>
       </div>
     {/if}
+
+    <!-- Sekcja: brakująca liczba -->
+    <div class="py-6">
+      <span class="text-xs font-medium tracking-wider text-zinc-500">Brakująca liczba</span>
+      <p class="mt-1 text-xs leading-snug text-zinc-500">
+        Luka w działaniu zamiast wyniku — szukanie niewiadomej uczy zależności między liczbami
+        (20 + … = 26 to w praktyce odejmowanie).
+      </p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {#each MISSING_OPTIONS as m (m.id)}
+          <button
+            type="button"
+            onclick={() => (config.missing = m.id)}
+            title={m.hint}
+            class="h-9 rounded-full px-4 text-sm font-medium transition-colors
+              {(config.missing ?? 'answer') === m.id
+                ? 'bg-accent-strong text-white'
+                : 'bg-zinc-950 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
+          >
+            {m.label}
+          </button>
+        {/each}
+      </div>
+    </div>
 
     {#if config.operations.length >= 2}
       <!-- Sekcja: mix działań -->

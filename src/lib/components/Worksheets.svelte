@@ -24,7 +24,9 @@
 
   function label(c: ProblemSpaceConfig): string {
     const ops = c.operations.map((o) => OP_SYMBOL[o]).join(' ')
-    return `${ops} · ${c.left.min}–${c.left.max} · ${c.right.min}–${c.right.max}`
+    const missing =
+      c.missing === 'operands' ? ' · luka' : c.missing === 'mix' ? ' · luka-mix' : ''
+    return `${ops} · ${c.left.min}–${c.left.max} · ${c.right.min}–${c.right.max}${missing}`
   }
 </script>
 

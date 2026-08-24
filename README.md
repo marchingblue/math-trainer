@@ -19,6 +19,8 @@ Zamiast gotowych paczek — definiujesz **przestrzeń zadań** deklaratywnie:
 - limit wyniku,
 - dzielenie tylko bez reszty, mnożenie w obu kolejnościach (`7×4` i `4×7`),
 - działania pisemne (kolumnowo, jak w zeszycie — KaTeX),
+- **brakująca liczba**: wynik / luka w działaniu (`20 + … = 26`) / mix —
+  trening szukania niewiadomej i zależności między liczbami,
 - limit prób: domyślnie 3, opcjonalnie **bez limitu** (ćwiczy aż do skutku),
 - podgląd na żywo — każdy suwak od razu zmienia przykłady.
 
@@ -56,7 +58,7 @@ więc statystyki faktów się nie zrywają.
 | Matematyka | KaTeX (render LaTeX) |
 | Ikony | lucide-svelte |
 | Font | Bricolage Grotesque (fontsource) |
-| Testy | Vitest 4 + fake-indexeddb (31 testów) |
+| Testy | Vitest 4 + fake-indexeddb (41 testów) |
 
 Szczegóły architektury: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
@@ -66,7 +68,8 @@ Aplikacja działa w pełni offline, ale po zalogowaniu wyniki synchronizują si�
 z Supabase (Auth + tabela `sessions` w Postgres) i są dostępne na każdym
 urządzeniu.
 
-- **Logowanie:** e-mail z kodem (OTP) albo Google OAuth (redirect).
+- **Logowanie:** e-mail z kodem (OTP) **albo linkiem** (magic link — kliknięcie
+  wraca do aplikacji i loguje automatycznie), ewentualnie Google OAuth (redirect).
 - **Sync:** każda sesja ma stabilny `clientId` (unikalny w bazie) — synchronizacja
   jest idempotentna, wielokrotne logowanie nie tworzy duplikatów. Lokalna
   historia wypycha się do chmury automatycznie przy logowaniu (throttling 30 s).
@@ -85,7 +88,13 @@ cp .env.example .env   # uzupełnij URL projektu i klucz publishable (sb_publish
 # 3. Authentication → URL Configuration:
 #    Site URL: https://marchingblue.github.io/math-trainer/
 #    Redirect URLs: https://marchingblue.github.io/math-trainer/**, http://localhost:5173/**
-
+#
+# 3a. Authentication → Emails → Templates → „Magic Link":
+#     Domyślny szablon ma TYLKO link ({{ .ConfirmationURL }}), więc mail nie
+#     zawiera 6-cyfrowego kodu, na który czeka aplikacja. Dodaj {{ .Token }}, np.:
+#       <p>Twój kod: <b>{{ .Token }}</b></p>
+#       <p><a href="{{ .ConfirmationURL }}">Albo kliknij, aby zalogować</a></p>
+#
 # 4. Google OAuth (opcjonalnie): Authentication → Providers → Google,
 #    z client ID/secret z Google Cloud Console. Bez tego przycisk Google zwróci błąd.
 ```

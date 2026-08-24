@@ -3,7 +3,7 @@
   import { sessionsRepo, type SessionRecord } from '../storage'
   import { fetchCloudSessions } from '../supabase'
   import { auth } from '../auth.svelte'
-  import { OP_SYMBOL } from '../domain'
+  import { hiddenSlot, OP_SYMBOL } from '../domain'
   import SessionChart from './SessionChart.svelte'
   import ProblemDisplay from './ProblemDisplay.svelte'
 
@@ -153,7 +153,12 @@
                       >
                         <span class="w-6 shrink-0 text-right text-xs text-zinc-600 tabular-nums">{j + 1}.</span>
                         <span class="shrink-0 text-zinc-200">
-                          <ProblemDisplay problem={res.problem} mode="inline" size="sm" />
+                          <ProblemDisplay
+                            problem={res.problem}
+                            mode="inline"
+                            size="sm"
+                            showAnswer={hiddenSlot(res.problem) !== 'answer'}
+                          />
                         </span>
                         <span class="ml-auto shrink-0 text-right">
                           <span class="text-xs text-zinc-400 tabular-nums">{fmt(res.timeMs)}</span>

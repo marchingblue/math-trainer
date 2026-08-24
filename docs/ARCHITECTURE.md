@@ -31,7 +31,7 @@ src/
         ├── SessionChart.svelte  # SVG: czas na zadanie + oś czasu
         ├── Worksheets.svelte    # wybór zestawu do druku
         ├── PrintView.svelte     # kartka do druku (styles drukowane)
-        └── ProblemDisplay.svelte# KaTeX: inline / pisemne / ułamek
+        └── ProblemDisplay.svelte# KaTeX: inline / pisemne / ułamek / luka
 ```
 
 ## Warstwa domeny (`domain.ts`)
@@ -50,15 +50,20 @@ interface ProblemSpaceConfig {
   divisionExact: boolean             // dzielenie bez reszty
   bothOrders: boolean                // mnożenie w obu kolejnościach
   written?: boolean                  // zapis pisemny (kolumnowo)
+  missing?: MissingMode              // 'answer' | 'operands' | 'mix' — gdzie luka
   maxAttempts?: number               // 0 = bez limitu (domyślnie 3)
 }
 ```
 
 - `genAdd/genSub/genMul/genDiv` — losowanie z ograniczeniami (MAX_TRIES),
+- `applyMissing(cfg, p)` — ukrywa część równania wg `cfg.missing`; `Problem.answer`
+  zawsze trzyma wartość szukanej liczby (przy luce w działaniu — brakujący
+  składnik), a pełny wynik liczy `resultOf(p)`,
 - `generateFromConfig` — **stopniowe luzowanie ograniczeń** (carry → wynik),
   żeby nigdy nie zawisnąć na niespełnialnym zestawie,
 - `makeSpace(config)` → `ProblemSpace` z `generate()`,
-- `problemKey(p)` = `7×9` — klucz używany przez scheduler i statystyki.
+- `problemKey(p)` = `7×9` (klasycznie) lub `7×?` / `?×9` (luka) — klucz używany
+  przez scheduler i statystyki; luki mają osobne klucze, żeby nie mieszać umiejętności.
 
 ## Scheduler (`scheduler.ts`)
 
@@ -145,12 +150,14 @@ Worksheety: zestaw + liczba ▶ kartka do druku (Ctrl+P / PDF)
 
 ## Testy (Vitest + fake-indexeddb)
 
+- `domain.test.ts` — zadania z luką: spójność równań dla wszystkich operacji,
+  mix pozycji luki, klucze faktów, integracja z sesją,
 - `scheduler.test.ts` — zakaz natychmiastowych powtórek,
 - `session.test.ts` — submit() we wszystkich ścieżkach, maxAttempts (w tym `0`),
   statystyki, guesses,
 - `storage.test.ts` — roundtrip proxy `$state` → IndexedDB, `maxAttempts: 0`
   przetrwany (test deterministyczny — wybór po unikalnej nazwie), edycja
-  zachowuje id/createdAt, wyniki per zadanie, migracja v2→v4.
+  zachowuje id/createdAt, tryb `missing`, wyniki per zadanie, migracja v2→v4.
 
 Walidacja: `npm run check` (svelte-check + tsc — 0 błędów), `npm test`,
 `npm run build`.

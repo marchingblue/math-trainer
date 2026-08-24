@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { OP_SYMBOL, type ProblemSpace } from '../domain'
+  import { hiddenSlot, OP_SYMBOL, resultOf, type ProblemSpace } from '../domain'
   import type { ProblemResult, SessionStats } from '../session.svelte'
   import ProblemDisplay from './ProblemDisplay.svelte'
   import { House, RotateCcw } from 'lucide-svelte'
@@ -97,7 +97,11 @@
                 <span class="font-mono text-lg text-zinc-300 tabular-nums">
                   {r.problem.left} {OP_SYMBOL[r.problem.op]} {r.problem.right}
                 </span>
-                <span class="font-mono text-lg font-medium text-zinc-100 tabular-nums">= {r.problem.answer}</span>
+                <!-- pełny wynik działania — przy luce w działaniu answer trzyma
+                     wartość luki, nie wynik, więc pokazujemy resultOf -->
+                <span class="font-mono text-lg font-medium text-zinc-100 tabular-nums"
+                  >= {resultOf(r.problem)}</span
+                >
               </li>
             {/each}
           </ul>
@@ -121,7 +125,12 @@
               <div class="flex min-w-0 items-center gap-3">
                 <span class="w-6 shrink-0 text-right text-xs text-zinc-600 tabular-nums">{i + 1}.</span>
                 <span class="shrink-0 text-zinc-200">
-                  <ProblemDisplay problem={r.problem} mode="inline" size="sm" />
+                  <ProblemDisplay
+                    problem={r.problem}
+                    mode="inline"
+                    size="sm"
+                    showAnswer={hiddenSlot(r.problem) !== 'answer'}
+                  />
                 </span>
               </div>
               <div class="shrink-0 text-right">

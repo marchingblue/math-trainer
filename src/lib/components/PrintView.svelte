@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { makeSpace, problemKey, type Problem, type ProblemSpaceConfig } from '../domain'
+  import { hiddenSlot, makeSpace, problemKey, type Problem, type ProblemSpaceConfig } from '../domain'
   import ProblemDisplay from './ProblemDisplay.svelte'
 
   let { config, count, onBack }: {
@@ -79,7 +79,11 @@
       {#each problems as p, i (i)}
         <div class="flex items-baseline gap-2 font-mono text-lg">
           <span><ProblemDisplay problem={p} mode="inline" size="sm" /></span>
-          <span class="inline-block w-14 border-b-2 border-black">&nbsp;</span>
+          <!-- kreska na odpowiedź tylko przy klasycznym zadaniu; przy luce
+               blank siedzi w środku równania -->
+          {#if hiddenSlot(p) === 'answer'}
+            <span class="inline-block w-14 border-b-2 border-black">&nbsp;</span>
+          {/if}
         </div>
       {/each}
     </div>

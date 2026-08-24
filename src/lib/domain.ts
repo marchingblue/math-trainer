@@ -1,10 +1,22 @@
 export type Operation = 'add' | 'subtract' | 'multiply' | 'divide'
 
+/** Która część równania jest niewiadomą (luką do uzupełnienia). */
+export type HiddenSlot = 'answer' | 'left' | 'right'
+
+/** Gdzie układać luki: w wyniku (klasycznie), w składnikach działania albo mieszanie. */
+export type MissingMode = 'answer' | 'operands' | 'mix'
+
 export interface Problem {
   op: Operation
   left: number
   right: number
+  /**
+   * Wartość szukanej liczby. Przy ukrytym wyniku to zwykły wynik działania,
+   * przy luce w działaniu — wartość brakującego składnika.
+   */
   answer: number
+  /** Ukryta część równania; brak pola = 'answer'. */
+  hidden?: HiddenSlot
 }
 
 export interface ProblemSpace {
@@ -40,6 +52,11 @@ export interface ProblemSpaceConfig {
   /** Działania pisemne — kolumnowy zapis z linią i wynikiem (dodawanie/odejmowanie/mnożenie). */
   written?: boolean
   /**
+   * Brakująca liczba: 'answer' — klasycznie szukamy wyniku; 'operands' — luka
+   * w działaniu (20 + … = 26); 'mix' — wszystko wymieszane. Domyślnie 'answer'.
+   */
+  missing?: MissingMode
+  /**
    * Limit prób na jedno zadanie, po którym pokazujemy odpowiedź i przechodzimy dalej.
    * 0 = bez limitu (ćwiczy aż do skutku). Domyślnie 3.
    */
@@ -53,12 +70,37 @@ export const OP_SYMBOL: Record<Operation, string> = {
   divide: '÷',
 }
 
+export function hiddenSlot(p: Problem): HiddenSlot {
+  return p.hidden ?? 'answer'
+}
+
+/** Prawdziwy wynik działania — niezależnie od tego, która część jest ukryta. */
+export function resultOf(p: Problem): number {
+  switch (p.op) {
+    case 'add':
+      return p.left + p.right
+    case 'subtract':
+      return p.left - p.right
+    case 'multiply':
+      return p.left * p.right
+    case 'divide':
+      return p.right !== 0 ? p.left / p.right : NaN
+  }
+}
+
 export function formatProblem(p: Problem): string {
-  return `${p.left} ${OP_SYMBOL[p.op]} ${p.right}`
+  const slot = hiddenSlot(p)
+  const left = slot === 'left' ? '?' : String(p.left)
+  const right = slot === 'right' ? '?' : String(p.right)
+  return `${left} ${OP_SYMBOL[p.op]} ${right}`
 }
 
 export function problemKey(p: Problem): string {
-  return `${p.left}${OP_SYMBOL[p.op]}${p.right}`
+  const slot = hiddenSlot(p)
+  if (slot === 'answer') return `${p.left}${OP_SYMBOL[p.op]}${p.right}`
+  // Luki w działaniu dostają własny klucz — statystyki faktów i scheduler nie
+  // mieszają umiejętności „20+6=?” z „20+?=26”.
+  return slot === 'left' ? `?${OP_SYMBOL[p.op]}${p.right}` : `${p.left}${OP_SYMBOL[p.op]}?`
 }
 
 function randInt(min: number, max: number): number {
@@ -167,6 +209,25 @@ function genOne(cfg: ProblemSpaceConfig, op: Operation): Problem | null {
 }
 
 /**
+ * Ukrywa część równania zgodnie z `cfg.missing`. `answer` zawsze trzyma wartość
+ * szukanej liczby: przy luce w działaniu to brakujący składnik (np. dla
+ * „20 + … = 26” szukamy prawej liczby), a pełny wynik da się zawsze policzyć
+ * z left/op/right przez `resultOf`.
+ */
+function applyMissing(cfg: ProblemSpaceConfig, p: Problem): Problem {
+  const mode = cfg.missing ?? 'answer'
+  let slot: HiddenSlot = 'answer'
+  if (mode === 'operands') {
+    slot = Math.random() < 0.5 ? 'left' : 'right'
+  } else if (mode === 'mix') {
+    const r = Math.random()
+    slot = r < 1 / 3 ? 'answer' : r < 2 / 3 ? 'left' : 'right'
+  }
+  if (slot === 'answer') return p
+  return { ...p, hidden: slot, answer: slot === 'left' ? p.left : p.right }
+}
+
+/**
  * Generuje zadanie zgodnie z konfiguracją, stopniowo luzując ograniczenia,
  * żeby nigdy nie zawisnąć na niespełnialnym zestawie (np. carry wymuszony
  * w zakresie, w którym się nie zdarza).
@@ -175,14 +236,14 @@ export function generateFromConfig(cfg: ProblemSpaceConfig): Problem | null {
   // losowa operacja z wagami — mix naprawdę miesza (np. 60% + / 40% −)
   const attempts = Math.max(4, cfg.operations.length * 4)
   const p = tryOps(cfg, attempts)
-  if (p) return p
+  if (p) return applyMissing(cfg, p)
   if (cfg.carry !== 'any') {
     const p2 = tryOps({ ...cfg, carry: 'any' }, attempts)
-    if (p2) return p2
+    if (p2) return applyMissing(cfg, p2)
   }
   if (cfg.result !== undefined) {
     const p3 = tryOps({ ...cfg, carry: 'any', result: undefined }, attempts)
-    if (p3) return p3
+    if (p3) return applyMissing(cfg, p3)
   }
   return null
 }
@@ -191,7 +252,7 @@ export function makeSpace(cfg: ProblemSpaceConfig): ProblemSpace {
   return {
     id: cfg.id ?? 'custom',
     name: cfg.name,
-    generate: () => generateFromConfig(cfg) ?? fallbackProblem(cfg),
+    generate: () => generateFromConfig(cfg) ?? applyMissing(cfg, fallbackProblem(cfg)),
   }
 }
 
