@@ -6,6 +6,7 @@
   import Worksheets from './Worksheets.svelte'
   import { BarChart3, FileText, Layers, LogIn, LogOut, Pencil, Play, Printer, Trash2 } from 'lucide-svelte'
   import { auth, logout } from '../auth.svelte'
+  import { navigate, route, type TabRoute } from '../router.svelte'
   import AuthModal from './AuthModal.svelte'
 
   let { onStart, onPrint }: {
@@ -13,7 +14,7 @@
     onPrint: (config: ProblemSpaceConfig, count: number) => void
   } = $props()
 
-  const TABS: { id: 'sets' | 'progress' | 'worksheets'; label: string; icon: typeof Layers }[] = [
+  const TABS: { id: TabRoute; label: string; icon: typeof Layers }[] = [
     { id: 'sets', label: 'Zestawy', icon: Layers },
     { id: 'progress', label: 'Postępy', icon: BarChart3 },
     { id: 'worksheets', label: 'Worksheety', icon: FileText },
@@ -21,7 +22,9 @@
 
   const LENGTHS = [5, 10, 15, 20, 30, 50]
 
-  let tab = $state<'sets' | 'progress' | 'worksheets'>('sets')
+  // Zakładka żyje w URL-u (#/zestawy, #/postepy, #/worksheety) — da się
+  // linkować, a back/forward przeglądarki przełącza widoki.
+  const tab = $derived(route.tab)
   let saved = $state<SavedSet[]>([]) // list() zwraca pełne SavedSet (id + createdAt)
   let editing = $state<SavedSet | null>(null)
 
@@ -87,7 +90,7 @@
 
   function startEditing(set: SavedSet) {
     editing = set
-    tab = 'sets'
+    navigate('sets')
   }
 
   function pickLength(n: number) {
@@ -123,7 +126,7 @@
               <button
                 bind:this={tabRefs[i]}
                 type="button"
-                onclick={() => (tab = t.id)}
+                onclick={() => navigate(t.id)}
                 aria-current={tab === t.id ? 'page' : undefined}
                 class="relative z-10 flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-200
                   {tab === t.id ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}"

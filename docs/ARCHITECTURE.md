@@ -19,13 +19,14 @@ src/
     ├── session.svelte.ts    # klasa Session (stan reaktywny) + computeStats
     ├── storage.ts           # Dexie: sets / sessions / facts + migracje
     ├── math.ts              # KaTeX: renderMath(), TEX_OP
+    ├── router.svelte.ts     # hash-routing zakładek (#/zestawy · #/postepy · #/worksheety)
     ├── reactive-config.svelte.ts  # $state proxy configu (testy)
-    ├── *.test.ts            # 31 testów (scheduler 2, session 22, storage 7)
+    ├── *.test.ts            # 44 testy (domain 7, router 3, scheduler 2, session 22, storage 10)
     └── components/
-        ├── Home.svelte          # zakładki + lista zestawów + chipsy długości
+        ├── Home.svelte          # zakładki routowane haszem + lista zestawów + chipsy długości
         ├── CreatorForm.svelte   # kreator (tworzenie + edycja)
         ├── DualRange.svelte     # suwak dwuuchwytowy
-        ├── Training.svelte      # ekran treningu
+        ├── Training.svelte      # ekran treningu (odpowiedź wpisywana w lukę równania)
         ├── Summary.svelte       # podsumowanie sesji
         ├── Progress.svelte      # historia per sesja (rozwijane wiersze)
         ├── SessionChart.svelte  # SVG: czas na zadanie + oś czasu

@@ -3,6 +3,7 @@
   import { fade } from 'svelte/transition'
   import { X } from 'lucide-svelte'
   import { REVEAL_MS, type Session } from '../session.svelte'
+  import { OP_SYMBOL, hiddenSlot, resultOf } from '../domain'
   import ProblemDisplay from './ProblemDisplay.svelte'
 
   let {
@@ -26,6 +27,23 @@
   let feedbackTimer: ReturnType<typeof setTimeout> | null = null
   let revealTimer: ReturnType<typeof setTimeout> | null = null
   let armTimer: ReturnType<typeof setTimeout> | null = null
+
+  // -- równanie z wpisywaniem w lukę --------------------------------------
+  /** Która część równania jest niewiadomą (domyślnie wynik). */
+  const slot = $derived(session.current ? hiddenSlot(session.current) : 'answer')
+  /** Pełny wynik działania — widoczny obok luki lub po odsłonięciu. */
+  const shownTotal = $derived(session.current ? resultOf(session.current) : 0)
+  /** Szerokość pola: cyfry odpowiedzi + jeden luz. */
+  const gapWidthCh = $derived(
+    session.current ? Math.max(2, String(session.current.answer).length + 1) : 2
+  )
+  const gapBorder = $derived(
+    feedback === 'ok'
+      ? 'border-emerald-400'
+      : feedback === 'bad'
+        ? 'border-red-400/70'
+        : 'border-accent/60 focus:border-accent'
+  )
 
   $effect(() => {
     if (!session.revealed) inputEl?.focus()
@@ -144,6 +162,23 @@
     </div>
   </div>
 
+  {#snippet gapInput()}
+    <input
+      bind:this={inputEl}
+      type="text"
+      inputmode="numeric"
+      autocomplete="off"
+      spellcheck="false"
+      value={input}
+      oninput={onInput}
+      onkeydown={(e) => e.key === 'Enter' && submit()}
+      aria-label="Brakująca liczba"
+      class="no-focus-ring appearance-none rounded-none border-b-4 border-dashed bg-transparent px-1 text-center leading-none caret-accent tabular-nums transition-colors duration-200
+        {gapBorder}"
+      style="width: {gapWidthCh}ch"
+    />
+  {/snippet}
+
   <main
     class="flex flex-1 flex-col items-center justify-center gap-8 px-6 pb-20"
     style="background: radial-gradient(ellipse 70% 55% at 50% 42%, rgba(120, 134, 173, 0.07), transparent)"
@@ -152,22 +187,52 @@
       {#key session.current}
         <div in:fade={{ duration: 140 }} class="flex min-h-[6rem] items-center justify-center text-zinc-100">
           <!-- shake na wewnętrznym elemencie — bez konfliktu z in:fade -->
-          <div class={shaking ? 'animate-shake' : ''}>
-            <ProblemDisplay
-              problem={session.current}
-              mode={written ? 'written' : 'inline'}
-              showAnswer={session.revealed}
-            />
+          <div class={shaking ? 'animate-shake' : ''} onanimationend={() => (shaking = false)}>
+            {#if session.revealed}
+              <ProblemDisplay
+                problem={session.current}
+                mode={written ? 'written' : 'inline'}
+                showAnswer
+              />
+            {:else if written}
+              <!-- pisemne: zapis kolumnowy, odpowiedź trafia w pole pod spodem -->
+              <ProblemDisplay problem={session.current} mode="written" />
+            {:else}
+              <!-- odpowiedź wpisywana bezpośrednio w lukę równania -->
+              <div
+                class="equation-math inline-flex items-baseline gap-x-[0.22em] whitespace-nowrap text-[clamp(2.25rem,8vw,4.5rem)] leading-none tabular-nums"
+              >
+                {#if slot === 'left'}
+                  {@render gapInput()}
+                  <span>{OP_SYMBOL[session.current.op]}</span>
+                  <span>{session.current.right}</span>
+                {:else}
+                  <span>{session.current.left}</span>
+                  <span>{OP_SYMBOL[session.current.op]}</span>
+                  {#if slot === 'right'}
+                    {@render gapInput()}
+                  {:else}
+                    <span>{session.current.right}</span>
+                  {/if}
+                {/if}
+                <span>=</span>
+                {#if slot === 'answer'}
+                  {@render gapInput()}
+                {:else}
+                  <span>{shownTotal}</span>
+                {/if}
+              </div>
+            {/if}
           </div>
         </div>
       {/key}
     {/if}
 
-    <div class="flex flex-col items-center gap-3">
+    <div class="flex min-h-24 flex-col items-center gap-3">
       {#if session.revealed}
         <p class="text-sm text-zinc-500">Następne zadanie za chwilę…</p>
-        <div aria-hidden="true" class="h-14"></div>
-      {:else}
+      {:else if written}
+        <!-- tryb pisemny: pole odpowiedzi zostaje pod kolumną -->
         <input
           bind:this={inputEl}
           type="text"

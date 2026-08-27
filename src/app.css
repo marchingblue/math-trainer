@@ -87,6 +87,13 @@ body {
   animation: shake-x 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
 
+/* Równanie treningowe składane jako zwykły DOM (pole odpowiedzi musi móc stać
+   WPUSTEJ w miejscu luki, a nie pod zadaniem). Tekst korzysta z tej samej
+   czcionki co KaTeX, więc cyfry i operatory wyglądają jak reszta aplikacji. */
+.equation-math {
+  font-family: 'KaTeX_Main', 'Cambria Math', 'STIX Two Math', serif;
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -7,6 +7,9 @@ hostingu (GitHub Pages, Cloudflare Pages).
 
 **Live:** <https://marchingblue.github.io/math-trainer/>
 
+Zakładki mają własne adresy (hash-routing): `#/zestawy`, `#/postepy`, `#/worksheety` —
+można linkować bezpośrednio, a back/forward przeglądarki przełącza widoki.
+
 ---
 
 ## Funkcje
@@ -28,6 +31,7 @@ Zestawy można zapisywać, edytować i usuwać. Edycja zachowuje `id` zestawu,
 więc statystyki faktów się nie zrywają.
 
 ### Trening
+- odpowiedź wpisujesz **wprost w lukę równania** (`20 + ▭ = 26`), nie w osobne pole,
 - auto-zatwierdzenie: wpisujesz tyle cyfr, ile ma odpowiedź → submit sam,
 - błąd: subtelny shake, pole się czyści (bez komunikatów),
 - po wyczerpaniu prób pokazywana jest odpowiedź, potem następne zadanie,
@@ -58,7 +62,7 @@ więc statystyki faktów się nie zrywają.
 | Matematyka | KaTeX (render LaTeX) |
 | Ikony | lucide-svelte |
 | Font | Bricolage Grotesque (fontsource) |
-| Testy | Vitest 4 + fake-indexeddb (41 testów) |
+| Testy | Vitest 4 + fake-indexeddb (44 testy) |
 
 Szczegóły architektury: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
@@ -109,7 +113,7 @@ cp .env.example .env   # uzupełnij URL projektu i klucz publishable (sb_publish
 npm install          # albo bun install
 npm run dev          # dev server (http://localhost:5173)
 npm run check        # svelte-check + tsc
-npm test             # vitest (31 testów)
+npm test             # vitest (44 testy)
 npm run build        # budowa do dist/
 npm run preview      # podgląd produkcyjnego buildu
 ```
